@@ -1,0 +1,413 @@
+🛠️ "Лавка для Кампуса"
+
+## 📋 Задание
+Починить сломанный код "Лавка для Кампуса". AI сломал функциональность - нужно восстановить!
+
+## 🎯 Что нужно починить
+1. **Форма заказа** (поля "Что заказать?" и "Куда доставить?")
+2. **Список заказов** - загружается через GET /api/orders
+3. **Кнопка "Заказать"** - отправляет POST /api/orders и обновляет список
+
+## 🐛 Известные проблемы
+- Не работает загрузка заказов
+- Форма не отправляется
+- Стили отсутствуют
+- Нет сообщений об ошибках/успехе
+
+## 🔧 Шаги починки
+
+### 1. Восстановить интерфейс
+- Починить загрузку заказов при старте
+- Восстановить отправку формы
+- Добавить показ сообщений
+- Добавить стили
+
+### 2. Протестировать
+- Создать несколько заказов
+- Проверить обновление списка
+- Убедиться что данные сохраняются
+
+## 💡 Подсказки
+- Добавьте `event.preventDefault()` в форму
+- Проверяйте `response.ok` перед чтением данных
+- Используйте console.log() для отладки
+
+## ✅ Критерии успеха
+- [ ] Список заказов загружается при старте
+- [ ] Новые заказы создаются без перезагрузки
+- [ ] Данные сохраняются между сессиями
+- [ ] Нет ошибок в консоли
+
+**Удачи! Помни: каждая ошибка - это шаг к решению!** 🚀
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+@@ -0,0 +1,92 @@
+body {
+    font-family: Arial, sans-serif;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    background: #f5f5f5;
+}
+
+.container {
+    background: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.order-form {
+    background: #f9f9f9;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+input {
+    width: 100%;
+    padding: 10px 0px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 16px;
+}
+
+button {
+    background: #007bff;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+button:hover {
+    background: #0056b3;
+    transition: 0.3s;
+}
+
+.order-card {
+    border: 1px solid #ddd;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+    background: white;
+
+}
+
+.error {
+    background: #ffebee;
+    color: #c62828;
+    padding: 10px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    display: none;
+}
+
+.success {
+    background: #e8f5e8;
+    color: #2e7d32;
+    padding: 10px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    display: none;
+}
+
+.loading {
+    text-align: center;
+    padding: 20px;
+    color: #666;
+}
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лавка для Кампуса</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🍕 Лавка для Кампуса</h1>
+        <p>Закажи всё необходимое прямо в общежитие</p>
+    </div>
+
+    <div id="errorMessage" class="error"></div>
+    <div id="successMessage" class="success"></div>
+
+    <div class="order-form">
+        <h2>Создать заказ</h2>
+        <form id="orderForm">
+            <div class="form-group">
+                <label>Что заказать?</label>
+                <input type="text" name="items" placeholder="Пицца, кофе, канцелярия..." required>
+            </div>
+
+            <div class="form-group">
+                <label>Куда доставить?</label>
+                <input type="text" name="address" placeholder="Общежитие №1, комната 205" required>
+            </div>
+
+            <button type="submit">🚀 Заказать</button>
+        </form>
+    </div>
+
+    <div>
+        <h2>Активные заказы</h2>
+        <div id="ordersContainer">
+            <div class="loading">Загружаем заказы...</div>
+        </div>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/index.js"></script>
+</body>
+</html>
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+// 🗄️ Простой фейковый API
+class Api {
+    constructor() {
+        this.storageKey = 'campus_orders';
+    }
+
+    // Инициализация начальных данных
+    initialize() {
+        if (!localStorage.getItem(this.storageKey)) {
+            const initialData = [];
+            this.save(initialData);
+        }
+    }
+
+    // Сохранить данные
+    save(data) {
+        localStorage.setItem(this.storageKey, JSON.stringify(data));
+    }
+
+    // Получить данные
+    get() {
+        const data = localStorage.getItem(this.storageKey);
+        return data ? JSON.parse(data) : [];
+    }
+
+    // Имитация задержки сети
+    delay(ms = 300) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // Генератор ID
+    generateId() {
+        return Date.now();
+    }
+
+    // GET /api/orders - получить все заказы
+    async getOrders() {
+        await this.delay();
+        return this.get();
+    }
+
+    // POST /api/orders - создать заказ
+    async createOrder(orderData) {
+        await this.delay();
+        const orders = this.get();
+
+        const newOrder = {
+            id: this.generateId(),
+            items: orderData.items,
+            address: orderData.address,
+            status: 'новый',
+            createdAt: new Date().toISOString()
+        };
+
+        orders.unshift(newOrder);
+        this.save(orders);
+        return newOrder;
+    }
+}
+
+// 🎯 Создаем экземпляр API
+const api = new Api();
+api.initialize();
+
+// 🎭 Функции для работы с API (имитируем fetch)
+async function apiRequest(url, options = {}) {
+    await api.delay(200);
+
+    if (url === '/api/orders') {
+        if (options.method === 'GET') {
+            const orders = await api.getOrders();
+            return {
+                ok: true,
+                json: async () => orders
+            };
+        }
+
+        if (options.method === 'POST') {
+            const data = JSON.parse(options.body);
+            const newOrder = await api.createOrder(data);
+            return {
+                ok: true,
+                status: 201,
+                json: async () => newOrder
+            };
+        }
+    }
+
+    return {
+        ok: false,
+        status: 404,
+        json: async () => ({error: 'Not found'})
+    };
+}
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+@@ -0,0 +1,126 @@
+// 🎯 Основные элементы
+const orderForm = document.getElementById('orderForm');
+const ordersContainer = document.getElementById('ordersContainer');
+const errorMessage = document.getElementById('errorMessage');
+const successMessage = document.getElementById('successMessage');
+
+// 📦 Хранилище заказов
+let orders = [];
+
+// 🔄 Показать сообщение
+function showMessage(element, text) {
+    element.textContent = text;
+    element.style.display = 'block';
+    setTimeout(() => {
+        element.style.display = 'none';
+    }, 4000);
+}
+
+function showError(text) {
+    showMessage(errorMessage, '❌ ' + text);
+}
+
+function showSuccess(text) {
+    showMessage(successMessage, '✅ ' + text);
+}
+
+// 📥 Загрузить заказы
+async function loadOrders() {
+    try {
+        const response = await apiRequest('/api/orders', { method: 'GET' }); // получение заказов
+        // console.log(response.json());
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error('Ошибка:', error);
+        showError('Не удалось загрузить заказы');
+        throw error;
+    }
+}
+
+// 📤 Создать заказ
+async function createOrder(orderData) {
+    try {
+        const response = await apiRequest('/api/orders', {
+            method: 'POST',
+            body: JSON.stringify(orderData)
+        });
+         if (!response.ok) throw new Error
+        const newOrder = await response.json();
+        return newOrder;
+
+        return await response.json();
+    } catch (error) {
+        showError('Не удалось создать заказ');
+        throw error;
+    }
+}
+
+// 🎨 Отобразить заказы
+function renderOrders(ordersArray) {
+    if (!ordersArray || ordersArray.length === 0) {
+        ordersContainer.innerHTML = '<div class="loading">Заказов пока нет</div>';
+        return;
+    }
+
+    ordersContainer.innerHTML = ordersArray.map(order => `
+        <div class="order-card">
+            <h3>Заказ #${order.id}</h3>
+            <p><strong>🍽️ Что:</strong> ${order.items}</p>
+            <p><strong>📍 Куда доставить:</strong> ${order.address}</p>
+        </div>
+    `).join('');
+}
+
+// 🔄 Обновить список заказов
+async function refreshOrders() {
+    ordersContainer.innerHTML = '<div class="loading">Загружаем заказы...</div>';
+    try {
+        orders = await loadOrders();
+        renderOrders(orders);
+    } catch (error) {
+        ordersContainer.innerHTML = '<div class="loading">Ошибка загрузки</div>';
+    }
+}
+
+// 📝 Обработчик формы
+orderForm.addEventListener('submit', async function(event) {
+
+    event.preventDefault();
+
+    const formData = new FormData(this);
+    const orderData = {
+        items: formData.get('items').trim(),
+        address: formData.get('address').trim()
+    };
+
+    // Блокируем кнопку
+    const button = this.querySelector('button');
+    const originalText = button.textContent;
+    button.textContent = 'Создаём...';
+    button.disabled = true;
+
+    try {
+        // Создаем заказ
+        const newOrder = await createOrder(orderData);
+        showSuccess('Заказ успешно создан!');
+        // Очищаем форму
+        this.reset();
+        // Обновляем список
+        await refreshOrders();
+
+    } catch (error) {
+        console.log('Не удалось создать заказ');
+        showError('Ошибка при создании заказа')
+    } finally {
+        // Разблокируем кнопку
+        button.textContent = originalText;
+        button.disabled = false;
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    refreshOrders();
+});
